@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet" />
+  <title>Dublin Bikes — Morning Redistribution Planner</title>
+  <style>
+    :root {
+      --ink: #12262b;
+      --bg: #e8eeed;
+      --surface: #fbfcfc;
+      --surface-alt: #eef3f2;
+      --border: #c5d2d0;
+      --text: #12262b;
+      --muted: #4f6569;
+      --track: #dbe4e2;
+      --accent: #0b6e6e;
+      --accent-soft: rgba(11, 110, 110, 0.1);
+      --on-accent: #ffffff;
+      --info: #2a5db0;
+      --info-soft: rgba(42, 93, 176, 0.1);
+      --danger: #b3261e;
+      --danger-soft: rgba(179, 38, 30, 0.1);
+      --warn: #a35f00;
+      --warn-soft: rgba(163, 95, 0, 0.12);
+      --warn-text: #6b3f00;
+      --ok: #2b7a4b;
+      --ok-soft: rgba(43, 122, 75, 0.12);
+      --neutral: #5d6f73;
+      --neutral-soft: rgba(93, 111, 115, 0.14);
+      --font: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-num: "Barlow Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: #0a1417;
+        --bg: #0e1a1d;
+        --surface: #14252a;
+        --surface-alt: #1a2f35;
+        --border: #2b4249;
+        --text: #e8f0ef;
+        --muted: #93aaae;
+        --track: #0c171a;
+        --accent: #3cc4b4;
+        --accent-soft: rgba(60, 196, 180, 0.14);
+        --on-accent: #062321;
+        --info: #7fb2ff;
+        --info-soft: rgba(127, 178, 255, 0.14);
+        --danger: #d9443c;
+        --danger-soft: rgba(217, 68, 60, 0.18);
+        --warn: #f2b84b;
+        --warn-soft: rgba(242, 184, 75, 0.14);
+        --warn-text: #f6d58a;
+        --ok: #5fd39a;
+        --ok-soft: rgba(95, 211, 154, 0.14);
+        --neutral: #9bb0b4;
+        --neutral-soft: rgba(155, 176, 180, 0.14);
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+    }
+
+    .container { max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+    /* Header: dark signage band */
+    header {
+      background: var(--ink);
+      color: #f2f7f6;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .title-group h1 { font-family: var(--font-num); font-size: 1.85rem; font-weight: 700; line-height: 1.1; letter-spacing: 0.01em; }
+    .title-group p { font-size: 0.85rem; color: #a9c0c3; margin-top: 4px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    button {
+      font-family: var(--font);
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.approve { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    button.approve:hover:not(:disabled) { opacity: 0.9; }
+
+    header button { background: transparent; color: #f2f7f6; border-color: rgba(242, 247, 246, 0.35); }
+    header button:hover:not(:disabled) { border-color: #f2f7f6; }
+    header button.primary { background: #f2f7f6; color: var(--ink); border-color: #f2f7f6; }
+
+    .toggle-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(242, 247, 246, 0.08);
+      border: 1px solid rgba(242, 247, 246, 0.25);
+      border-radius: 4px; padding: 7px 11px;
+      font-size: 0.83rem; color: #c9dadc; cursor: pointer; user-select: none;
+    }
+    .toggle-pill input { accent-color: var(--accent); cursor: pointer; }
+
+    .alert-banner {
+      display: none;
+      background: var(--warn-soft);
+      border: 1px solid var(--warn);
+      color: var(--warn-text);
+      border-radius: 4px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+    }
+    .alert-banner.visible { display: block; }
+    .alert-banner + .alert-banner { margin-top: -6px; }
+
+    /* KPI strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .kpi-grid .card { background: none; border: 0; border-left: 1px solid var(--border); border-radius: 0; padding: 14px 18px; }
+    .kpi-grid .card:first-child { border-left: 0; }
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .kpi-grid .card:nth-child(odd) { border-left: 0; }
+      .kpi-grid .card:nth-child(n+3) { border-top: 1px solid var(--border); }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .kpi-grid .card { border-left: 0; }
+      .kpi-grid .card:nth-child(n+2) { border-top: 1px solid var(--border); }
+    }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .kpi-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-family: var(--font-num); font-size: 1.95rem; font-weight: 600; line-height: 1.15; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; font-family: var(--font); }
+    .badge-dry { background: var(--ok-soft); color: var(--ok); }
+    .badge-wet { background: var(--info-soft); color: var(--info); }
+    .badge-crit { background: var(--danger); color: #fff; }
+    .badge-high { background: var(--warn-soft); color: var(--warn); }
+    .badge-mod { background: var(--info-soft); color: var(--info); }
+    .badge-bal { background: var(--ok-soft); color: var(--ok); }
+    .badge-off { background: var(--neutral-soft); color: var(--neutral); }
+
+    .main-grid { display: grid; grid-template-columns: 1.72fr 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .section-header h2 { font-family: var(--font-num); font-size: 1.3rem; font-weight: 600; letter-spacing: 0.01em; }
+    .step-tag { font-size: 0.8rem; color: var(--accent); font-weight: 600; display: block; margin-bottom: 1px; }
+
+    /* Segmented Van Load Gauge */
+    .van-meter { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; margin-bottom: 12px; }
+    .van-meter-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+    .van-meter-top span:first-child { font-size: 0.86rem; font-weight: 600; color: var(--muted); }
+    .van-meter-top span:last-child { font-family: var(--font-num); font-size: 1.5rem; font-weight: 600; }
+    .van-track { width: 100%; height: 26px; background: var(--track); border-radius: 4px; overflow: hidden; }
+    .van-fill { height: 100%; width: 0%; display: flex; gap: 2px; background: transparent; transition: width 0.25s ease; }
+    .van-seg { height: 100%; min-width: 3px; border-radius: 2px; }
+    .van-meter-sub { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+
+    .filter-row { display: flex; gap: 8px; align-items: center; }
+    select, input[type="text"] { font-family: var(--font); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 7px 10px; font-size: 0.85rem; }
+
+    .table-wrap { max-height: 560px; overflow: auto; border: 1px solid var(--border); border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+    th { position: sticky; top: 0; z-index: 1; background: var(--surface-alt); color: var(--muted); font-weight: 600; font-size: 0.8rem; padding: 9px; border-bottom: 2px solid var(--text); white-space: nowrap; }
+    td { padding: 8px 9px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface-alt); }
+    tr.allocated-row td { background: var(--accent-soft); }
+    tr.allocated-row td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+    tr.allocated-row td:last-child { color: var(--accent); }
+    .num { text-align: right; font-family: var(--font-num); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+    td.num:last-child { font-size: 1.3rem; }
+    th.num { font-family: var(--font); font-size: 0.8rem; }
+    .cap-flag { color: var(--warn); font-size: 0.8rem; margin-left: 2px; }
+    .mini { display: block; height: 3px; background: var(--track); border-radius: 2px; margin-top: 3px; overflow: hidden; }
+    .mini i { display: block; height: 100%; background: var(--accent); }
+    .table-note { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+
+    .right-stack { display: flex; flex-direction: column; gap: 14px; }
+
+    .brief-box {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 4px;
+      padding: 14px 16px;
+      font-size: 0.93rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      min-height: 185px;
+    }
+    .rule-note { margin-top: 12px; font-size: 0.82rem; color: var(--muted); background: var(--surface-alt); border-left: 3px solid var(--border); padding: 9px 11px; border-radius: 0 4px 4px 0; }
+
+    .approval-box { display: flex; flex-direction: column; gap: 10px; border-left: 4px solid var(--accent); }
+    .approval-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .approval-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .approval-status { font-size: 0.86rem; color: var(--muted); }
+    .approval-status.approved { color: var(--ok); font-weight: 600; }
+
+    .status-bar { font-size: 0.8rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-top: 2px; }
+
+    button:focus-visible, select:focus-visible, input:focus-visible, .toggle-pill:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    header button:focus-visible, header .toggle-pill:focus-within { outline-color: #f2f7f6; }
+
+    @media (max-width: 640px) {
+      .controls, .filter-row { width: 100%; }
+      .controls button, .toggle-pill { flex: 1 1 auto; justify-content: center; }
+      .filter-row input { flex: 1; min-width: 0; }
+      .title-group h1 { font-size: 1.5rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>Dublin Bikes — Morning Redistribution Planner</h1>
+        <p>Deterministic 40-Bike Van Allocation + Live GBFS &amp; Open-Meteo Forecast + AI Explanation</p>
+      </div>
+      <div class="controls">
+        <label class="toggle-pill" title="Override live forecast to test wet-morning (>0.2mm) heuristic scaling">
+          <input type="checkbox" id="simWetToggle" />
+          Simulate Wet Morning (&gt;0.2mm)
+        </label>
+        <button id="refreshBtn">Refresh Live Data</button>
+        <button id="briefBtn" class="primary">Explain Allocation (AI)</button>
+      </div>
+    </header>
+
+    <div id="fallbackBanner" class="alert-banner" role="status"></div>
+    <div id="liveBanner" class="alert-banner" role="status"></div>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Morning Weather Regime</div>
+        <div class="kpi-value" id="weatherRegime">Loading...</div>
+        <div class="kpi-sub" id="weatherDetails">Fetching Open-Meteo Dublin 07:00–09:00 forecast</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Priority Roster Live Stock</div>
+        <div class="kpi-value" id="rosterBikes">—</div>
+        <div class="kpi-sub" id="rosterSub">Live bikes across top 10 historical stockout hubs</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Deterministic Van Allocation</div>
+        <div class="kpi-value" id="totalDropoff">—</div>
+        <div class="kpi-sub" id="dropoffRule">Target: 65% stand fill (Dry) / 55% (Wet)</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Population &amp; Audit Reconciliation</div>
+        <div class="kpi-value" id="activeCount">—</div>
+        <div class="kpi-sub" id="auditNote">Reconciling 2025 benchmarks with live GBFS</div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <section class="card">
+        <div class="section-header">
+          <div>
+            <span class="step-tag">Step 1 · Deterministic Engine (Code Computes)</span>
+            <h2>Morning Dispatch Roster &amp; 40-Bike Allocation</h2>
+          </div>
+          <div class="filter-row">
+            <input type="text" id="searchInput" placeholder="Filter station..." aria-label="Filter stations by name or ID" />
+            <select id="viewSelect" aria-label="Choose which stations to show">
+              <option value="roster">Top 10 Priority Roster</option>
+              <option value="all" id="allStationsOption">All Operational Stations</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="van-meter">
+          <div class="van-meter-top">
+            <span>Morning Van 1 Capacity (Single-Run Operational Cap)</span>
+            <span id="vanCapText">0 / 40 bikes</span>
+          </div>
+          <div class="van-track">
+            <div class="van-fill" id="vanFillBar"></div>
+          </div>
+          <div class="van-meter-sub">
+            <span id="vanStopsText">Stops assigned: 0 stations</span>
+            <span id="unmetDeficitText">Unmet priority deficit (Wave 2): 0 bikes</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Station</th>
+                <th class="num">Live Bikes</th>
+                <th class="num">Free Docks</th>
+                <th class="num">Target</th>
+                <th class="num">Deficit</th>
+                <th>Priority</th>
+                <th class="num">Drop-Off</th>
+              </tr>
+            </thead>
+            <tbody id="stationTableBody">
+              <tr><td colspan="8">Loading live GBFS &amp; 2025 benchmark data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">Highlighted rows are on the van. An asterisk (*) means the drop-off is limited by free docks.</p>
+      </section>
+
+      <div class="right-stack">
+        <aside class="card">
+          <div class="section-header">
+            <div>
+              <span class="step-tag">Step 2 · Explanatory Layer (Brain Explains)</span>
+              <h2>AI Dispatch Briefing</h2>
+            </div>
+            <span class="badge badge-mod" id="aiBadge">Worker Relay Ready</span>
+          </div>
+          <div class="brief-box" id="briefOutput" aria-live="polite">Step 1 computes exact station targets, deficits, dock caps, and the 40-bike van allocation deterministically.
+
+Click "Explain Allocation (AI)" to generate a concise operator briefing explaining why these stops were prioritized and why remaining stations were held for Wave 2.</div>
+          <div class="rule-note">
+            <strong>Empirical 2025 Calibration:</strong> Across 7.36M 2025 snapshots, wet weekday mornings (&gt;0.2 mm rain) reduced low-stock frequency unevenly—Portobello Rd dropped 18.5 percentage points (42.4% dry to 24.0% wet; a 43.5% relative drop), while inner-northside hubs dipped &lt;1 percentage point. To prevent dock saturation without under-supplying weather-resilient hubs, wet-morning target fill is conservatively reduced by 10 percentage points (from 65% to 55% capacity; a 15.4% relative reduction).
+          </div>
+        </aside>
+
+        <section class="card approval-box">
+          <div>
+            <span class="step-tag">Step 3 · Human-in-the-Loop Governance</span>
+            <h2 style="font-size: 0.98rem; font-weight: 700;">Operations Manager Sign-Off</h2>
+          </div>
+          <div class="approval-row">
+            <span class="approval-status" id="approvalStatus">Pending review of deterministic manifest.</span>
+            <span class="approval-actions"><button id="copyBtn">Copy Manifest</button><button id="approveBtn" class="approve">Approve Dispatch Manifest</button></span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span id="dataSourceStatus">Benchmark source: Loading station_summary.json...</span>
+      <span id="lastUpdated">Last sync: —</span>
+    </div>
+  </div>
+
+  <script>
+    const WORKER_URL = "https://dublin-bikes-relay.ciaranchelseafc.workers.dev";
+    const OPEN_METEO_URL =
+      "https://api.open-meteo.com/v1/forecast?latitude=53.3498&longitude=-6.2603&hourly=precipitation,wind_speed_10m,temperature_2m&timezone=Europe%2FDublin&forecast_days=2";
+    const VAN_CAPACITY = 40;
+
+    // Embedded Top-10 fallback strictly for offline file:// preview when station_summary.json cannot be fetched
+    const FALLBACK_STATIONS = [
+      { station_id: 111, name: "MOUNTJOY SQUARE EAST", capacity: 40, avg_bikes: 3.1, stockout_pct: 34.76, low_stock_pct: 71.27, dry_low_stock_pct: 72.33, wet_low_stock_pct: 61.26 },
+      { station_id: 100, name: "HEUSTON BRIDGE (SOUTH)", capacity: 25, avg_bikes: 6.6, stockout_pct: 30.22, low_stock_pct: 50.48, dry_low_stock_pct: 51.55, wet_low_stock_pct: 39.54 },
+      { station_id: 43, name: "PORTOBELLO ROAD", capacity: 30, avg_bikes: 9.8, stockout_pct: 30.00, low_stock_pct: 40.66, dry_low_stock_pct: 42.43, wet_low_stock_pct: 23.98 },
+      { station_id: 15, name: "HARDWICKE STREET", capacity: 16, avg_bikes: 2.3, stockout_pct: 28.97, low_stock_pct: 77.58, dry_low_stock_pct: 77.67, wet_low_stock_pct: 76.70 },
+      { station_id: 104, name: "GRANGEGORMAN LOWER (CENTRAL)", capacity: 40, avg_bikes: 8.1, stockout_pct: 26.69, low_stock_pct: 40.70, dry_low_stock_pct: 41.45, wet_low_stock_pct: 33.50 },
+      { station_id: 61, name: "HARDWICKE PLACE", capacity: 25, avg_bikes: 3.7, stockout_pct: 24.98, low_stock_pct: 72.62, dry_low_stock_pct: 73.46, wet_low_stock_pct: 64.12 },
+      { station_id: 12, name: "ECCLES STREET", capacity: 20, avg_bikes: 4.1, stockout_pct: 24.43, low_stock_pct: 56.19, dry_low_stock_pct: 56.26, wet_low_stock_pct: 55.48 },
+      { station_id: 76, name: "MARKET STREET SOUTH", capacity: 38, avg_bikes: 6.4, stockout_pct: 23.90, low_stock_pct: 48.31, dry_low_stock_pct: 49.38, wet_low_stock_pct: 37.69 },
+      { station_id: 30, name: "PARNELL SQUARE NORTH", capacity: 20, avg_bikes: 2.9, stockout_pct: 23.55, low_stock_pct: 71.33, dry_low_stock_pct: 71.78, wet_low_stock_pct: 66.59 },
+      { station_id: 2, name: "BLESSINGTON STREET", capacity: 20, avg_bikes: 5.2, stockout_pct: 22.89, low_stock_pct: 52.05, dry_low_stock_pct: 52.32, wet_low_stock_pct: 49.39 }
+    ];
+
+    let state = {
+      benchmarks: [],
+      isFallbackMode: false,
+      liveStatusMap: {},
+      liveInfoMap: {},
+      liveFeedOk: false,
+      weather: { rainMm: 0, windKmh: 0, tempC: 0, windowLabel: "07:00–09:00", isWet: false },
+      mergedRows: [],
+      vanStops: [],
+      allocationSummary: {
+        allocatedTotal: 0,
+        unmetPriorityDeficit: 0,
+        assignedStops: 0,
+        offlineBenchmarkedCount: 0,
+        unbenchmarkedLiveCount: 0
+      },
+      approvedAt: null
+    };
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function fetchWithTimeout(url, options = {}, ms = 8000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+    }
+
+    function updateWarnings() {
+      const msgs = [];
+      if (!state.liveFeedOk) msgs.push("Live bike counts are unavailable, so this manifest uses 2025 average stock. Treat it as a rough guide and refresh before dispatch.");
+      if (state.weather.unavailable) msgs.push("The forecast could not be loaded, so the dry rule (65% fill) is applied. Tick the wet-morning box if rain is expected.");
+      const el = document.getElementById("liveBanner");
+      el.innerHTML = msgs.map(escapeHtml).join("<br>");
+      el.classList.toggle("visible", msgs.length > 0);
+    }
+
+    async function copyManifest() {
+      const s = state.allocationSummary;
+      const stops = (state.vanStops || []).map((r, i) => `${i + 1}. #${r.station_id} ${r.name}: +${r.drop}`);
+      const text = [
+        `Dublin Bikes dispatch, ${state.weather.windowLabel} (${s.effectiveWet ? "wet" : "dry"} rule)`,
+        ...(stops.length ? stops : ["No drop-offs needed."]),
+        `Total: ${s.allocatedTotal}/${VAN_CAPACITY} bikes. Held for Wave 2: ${s.unmetPriorityDeficit} bikes.`,
+        state.approvedAt ? `Approved at ${state.approvedAt}` : "Not yet approved"
+      ].join("\n");
+      const btn = document.getElementById("copyBtn");
+      try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; }
+      catch (e) { btn.textContent = "Copy failed"; }
+      setTimeout(() => { btn.textContent = "Copy Manifest"; }, 2000);
+    }
+
+    function resetApproval() {
+      state.approvedAt = null;
+      const statusEl = document.getElementById("approvalStatus");
+      const btn = document.getElementById("approveBtn");
+      statusEl.textContent = "Pending review of deterministic manifest.";
+      statusEl.className = "approval-status";
+      btn.textContent = "Approve Dispatch Manifest";
+      btn.disabled = false;
+    }
+
+    async function loadBenchmarks() {
+      const banner = document.getElementById("fallbackBanner");
+      const allOpt = document.getElementById("allStationsOption");
+
+      try {
+        const res = await fetchWithTimeout("./station_summary.json");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data.stations || Object.values(data));
+
+        state.benchmarks = list
+          .filter(s => Number(s.station_id) !== 51)
+          .sort((a, b) => Number(b.stockout_pct) - Number(a.stockout_pct));
+        state.isFallbackMode = false;
+
+        banner.classList.remove("visible");
+        allOpt.disabled = false;
+        allOpt.textContent = `All ${state.benchmarks.length} Benchmarked Stations`;
+        document.getElementById("dataSourceStatus").textContent =
+          `Benchmark source: station_summary.json (${state.benchmarks.length} active 2025 stations; Station 51 excluded)`;
+      } catch (err) {
+        state.benchmarks = FALLBACK_STATIONS;
+        state.isFallbackMode = true;
+
+        banner.textContent =
+          "Fallback Mode Active: station_summary.json could not be loaded (likely opened via local file://). Showing Top 10 Priority Roster only; full-network view is disabled until served via GitHub Pages or a local HTTP server.";
+        banner.classList.add("visible");
+
+        document.getElementById("viewSelect").value = "roster";
+        allOpt.disabled = true;
+        allOpt.textContent = "All Stations (Unavailable in Fallback Mode)";
+        document.getElementById("dataSourceStatus").textContent =
+          "Benchmark source: Embedded Top-10 fallback only (station_summary.json unavailable)";
+      }
+    }
+
+    async function loadWeather() {
+      try {
+        const res = await fetchWithTimeout(OPEN_METEO_URL);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const times = data.hourly.time || [];
+        const precip = data.hourly.precipitation || [];
+        const wind = data.hourly.wind_speed_10m || [];
+        const temp = data.hourly.temperature_2m || [];
+
+        const now = new Date();
+        let morningIndices = [];
+        for (let i = 0; i < times.length; i++) {
+          const dt = new Date(times[i]);
+          const hr = dt.getHours();
+          if (dt >= now && hr >= 7 && hr <= 9) {
+            morningIndices.push(i);
+            if (morningIndices.length === 3) break;
+          }
+        }
+        if (morningIndices.length === 0) morningIndices = [7, 8, 9];
+
+        const maxRain = Math.max(...morningIndices.map(i => Number(precip[i] || 0)));
+        const avgWind = morningIndices.reduce((s, i) => s + Number(wind[i] || 0), 0) / morningIndices.length;
+        const avgTemp = morningIndices.reduce((s, i) => s + Number(temp[i] || 0), 0) / morningIndices.length;
+        const windowDate = times[morningIndices[0]] ? times[morningIndices[0]].slice(0, 10) : "Next Morning";
+
+        state.weather = {
+          rainMm: Number(maxRain.toFixed(1)),
+          windKmh: Number(avgWind.toFixed(1)),
+          tempC: Number(avgTemp.toFixed(1)),
+          windowLabel: `${windowDate} 07:00–09:00`,
+          isWet: maxRain > 0.2
+        };
+      } catch (err) {
+        state.weather = {
+          rainMm: 0.0,
+          windKmh: 14.0,
+          tempC: 8.5,
+          windowLabel: "Forecast unavailable (Dry default)",
+          unavailable: true,
+          isWet: false
+        };
+      }
+    }
+
+    async function loadLiveGbfs() {
+      try {
+        const res = await fetchWithTimeout(`${WORKER_URL}/gbfs`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const payload = await res.json();
+        const statusStations = payload?.status?.data?.stations || [];
+        const infoStations = payload?.info?.data?.stations || [];
+
+        const statusMap = {};
+        for (const st of statusStations) {
+          statusMap[Number(st.station_id)] = {
+            bikes: Number(st.num_bikes_available ?? 0),
+            docks: Number(st.num_docks_available ?? 0),
+            installed: st.is_installed !== undefined ? Boolean(st.is_installed) : true,
+            renting: st.is_renting !== undefined ? Boolean(st.is_renting) : true,
+            returning: st.is_returning !== undefined ? Boolean(st.is_returning) : true
+          };
+        }
+
+        const infoMap = {};
+        for (const inf of infoStations) {
+          infoMap[Number(inf.station_id)] = {
+            name: inf.name,
+            capacity: Number(inf.capacity ?? 0)
+          };
+        }
+
+        state.liveStatusMap = statusMap;
+        state.liveInfoMap = infoMap;
+        state.liveFeedOk = statusStations.length > 0;
+      } catch (err) {
+        state.liveStatusMap = {};
+        state.liveInfoMap = {};
+        state.liveFeedOk = false;
+      }
+    }
+
+    function computeDispatch() {
+      resetApproval();
+      updateWarnings();
+
+      const simWet = document.getElementById("simWetToggle").checked;
+      const effectiveWet = simWet || state.weather.isWet;
+      const fillRatio = effectiveWet ? 0.55 : 0.65;
+
+      // Update weather KPI card
+      const regimeEl = document.getElementById("weatherRegime");
+      regimeEl.innerHTML = effectiveWet
+        ? `<span class="badge badge-wet">WET MORNING (&gt;0.2mm)</span>`
+        : `<span class="badge badge-dry">DRY MORNING (&le;0.2mm)</span>`;
+
+      document.getElementById("weatherDetails").textContent =
+        `${state.weather.windowLabel}: ${state.weather.rainMm} mm peak rain · ${state.weather.windKmh} km/h wind · ${state.weather.tempC}°C` +
+        (simWet ? " (Simulated Wet)" : "");
+
+      document.getElementById("dropoffRule").textContent = effectiveWet
+        ? "Wet rule: 55% stand fill (-10 pp / -15.4% vs dry)"
+        : "Dry rule: 65% stand fill (baseline morning load)";
+
+      // Reconcile historical benchmark IDs vs live GBFS stations
+      const benchmarkIds = new Set(state.benchmarks.map(b => Number(b.station_id)));
+      const unbenchmarkedLiveIds = Object.keys(state.liveInfoMap)
+        .map(Number)
+        .filter(id => id !== 51 && !benchmarkIds.has(id));
+
+      let offlineBenchmarkedCount = 0;
+
+      // Step 1A: Compute live deficit and operational status per benchmarked station
+      const preliminary = state.benchmarks.map((b, idx) => {
+        const id = Number(b.station_id);
+        const live = state.liveStatusMap[id];
+        const info = state.liveInfoMap[id];
+        const cap = (info && info.capacity > 0) ? info.capacity : Number(b.capacity || 25);
+        const targetBikes = Math.round(cap * fillRatio);
+
+        const isOnline = state.liveFeedOk
+          ? Boolean(live && live.installed && live.renting && live.returning)
+          : true;
+
+        if (state.liveFeedOk && !isOnline) {
+          offlineBenchmarkedCount++;
+        }
+
+        const currentBikes = live ? live.bikes : null;
+        const freeDocks = live ? live.docks : null;
+        const baselineBikes = currentBikes !== null ? currentBikes : Math.round(Number(b.avg_bikes || 0));
+        const deficit = isOnline ? Math.max(0, targetBikes - baselineBikes) : 0;
+        const dockCappedMax = (isOnline && freeDocks !== null) ? Math.min(deficit, freeDocks) : deficit;
+
+        let priorityLabel = "Balanced";
+        let priorityClass = "badge-bal";
+        let priorityTier = 4;
+
+        if (!isOnline) {
+          priorityLabel = "Offline";
+          priorityClass = "badge-off";
+          priorityTier = 5;
+        } else if (deficit > 0 && (baselineBikes <= 2 || Number(b.stockout_pct) >= 28)) {
+          priorityLabel = "Critical";
+          priorityClass = "badge-crit";
+          priorityTier = 1;
+        } else if (deficit > 0 && (baselineBikes <= 5 || Number(b.stockout_pct) >= 22)) {
+          priorityLabel = "High";
+          priorityClass = "badge-high";
+          priorityTier = 2;
+        } else if (deficit > 0) {
+          priorityLabel = "Moderate";
+          priorityClass = "badge-mod";
+          priorityTier = 3;
+        }
+
+        return {
+          historicalRank: idx + 1,
+          station_id: id,
+          name: (info && info.name) ? info.name : b.name,
+          capacity: cap,
+          isOnline,
+          liveBikes: currentBikes,
+          freeDocks,
+          targetBikes,
+          deficit,
+          dockCappedMax,
+          dockLimited: isOnline && freeDocks !== null && freeDocks < deficit,
+          stockoutPct: Number(b.stockout_pct || 0),
+          regimeLowStockPct: Number((effectiveWet ? b.wet_low_stock_pct : b.dry_low_stock_pct) ?? b.low_stock_pct ?? 0),
+          priorityLabel,
+          priorityClass,
+          priorityTier,
+          dropoff: 0
+        };
+      });
+
+      // Step 1B: Deterministic greedy allocation of the 40-bike van across top priority roster
+      let remainingVan = VAN_CAPACITY;
+      let allocatedTotal = 0;
+      let assignedStops = 0;
+
+      const rosterIds = new Set(preliminary.slice(0, 10).map(r => r.station_id));
+      const allocationOrder = preliminary
+        .filter(r => rosterIds.has(r.station_id) && r.isOnline && r.dockCappedMax > 0)
+        .sort((a, b) => (a.priorityTier - b.priorityTier) || (b.stockoutPct - a.stockoutPct));
+
+      const dropoffById = {};
+      for (const st of allocationOrder) {
+        if (remainingVan <= 0) break;
+        const drop = Math.min(st.dockCappedMax, remainingVan);
+        if (drop > 0) {
+          dropoffById[st.station_id] = drop;
+          remainingVan -= drop;
+          allocatedTotal += drop;
+          assignedStops++;
+        }
+      }
+
+      let unmetPriorityDeficit = 0;
+      state.mergedRows = preliminary.map(r => {
+        const drop = dropoffById[r.station_id] || 0;
+        if (rosterIds.has(r.station_id) && r.isOnline) {
+          unmetPriorityDeficit += Math.max(0, r.deficit - drop);
+        }
+        return { ...r, dropoff: drop };
+      });
+
+      state.allocationSummary = {
+        allocatedTotal,
+        unmetPriorityDeficit,
+        assignedStops,
+        offlineBenchmarkedCount,
+        unbenchmarkedLiveCount: state.isFallbackMode ? 0 : unbenchmarkedLiveIds.length,
+        effectiveWet
+      };
+
+      // Update KPI cards & segmented van meter
+      const top10 = state.mergedRows.slice(0, 10);
+      const top10LiveBikes = top10.reduce((s, r) => s + (r.liveBikes ?? 0), 0);
+      const top10Cap = top10.reduce((s, r) => s + r.capacity, 0);
+
+      document.getElementById("rosterBikes").textContent = state.liveFeedOk
+        ? `${top10LiveBikes} / ${top10Cap} bikes`
+        : "Live feed offline";
+      document.getElementById("totalDropoff").textContent = `${allocatedTotal} / ${VAN_CAPACITY} bikes`;
+
+      const pctFull = Math.min(100, Math.round((allocatedTotal / VAN_CAPACITY) * 100));
+      document.getElementById("vanCapText").textContent = `${allocatedTotal} / ${VAN_CAPACITY} bikes (${pctFull}% load)`;
+      const vanBar = document.getElementById("vanFillBar");
+      vanBar.style.width = `${pctFull}%`;
+      state.vanStops = allocationOrder
+        .filter(s => dropoffById[s.station_id])
+        .map(s => ({ ...s, drop: dropoffById[s.station_id] }));
+      const segColor = { 1: "var(--danger)", 2: "var(--warn)", 3: "var(--info)" };
+      vanBar.innerHTML = state.vanStops.map(s =>
+        `<span class="van-seg" style="flex:${s.drop};background:${segColor[s.priorityTier] || "var(--ok)"}" title="#${s.station_id} ${escapeHtml(s.name)}: +${s.drop}"></span>`
+      ).join("");
+      document.getElementById("vanStopsText").textContent = `Stops assigned: ${assignedStops} priority stations`;
+      document.getElementById("unmetDeficitText").textContent =
+        `Unmet priority deficit (held for Wave 2): ${unmetPriorityDeficit} bikes`;
+
+      const operationalCount = state.mergedRows.filter(r => r.isOnline).length;
+      document.getElementById("activeCount").textContent = state.isFallbackMode
+        ? `${operationalCount} / 10 Fallback`
+        : `${operationalCount} / ${state.mergedRows.length} Online`;
+
+      const auditParts = ["Stn 51 excluded"];
+      if (offlineBenchmarkedCount > 0) auditParts.push(`${offlineBenchmarkedCount} offline today`);
+      if (!state.isFallbackMode && unbenchmarkedLiveIds.length > 0) {
+        auditParts.push(`${unbenchmarkedLiveIds.length} new live stns w/o 2025 baseline`);
+      }
+      document.getElementById("auditNote").textContent = auditParts.join(" · ");
+
+      renderTable();
+    }
+
+    function renderTable() {
+      const view = document.getElementById("viewSelect").value;
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      let rows = (view === "roster" || state.isFallbackMode)
+        ? state.mergedRows.slice(0, 10)
+        : state.mergedRows;
+
+      if (query) {
+        rows = rows.filter(r => r.name.toLowerCase().includes(query) || String(r.station_id) === query);
+      }
+
+      const tbody = document.getElementById("stationTableBody");
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8">No stations match your current filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const hoverMetrics = `2025 Stockout: ${r.stockoutPct.toFixed(1)}% | Regime Low-Stock: ${r.regimeLowStockPct.toFixed(1)}%`;
+        const dockCapNote = r.dockLimited ? `<span class="cap-flag" title="Capped by working free docks">*</span>` : "";
+        return `
+          <tr class="${r.dropoff > 0 ? "allocated-row" : ""}">
+            <td><strong>#${r.station_id}</strong></td>
+            <td>${escapeHtml(r.name)}</td>
+            <td class="num">${r.liveBikes !== null ? `${r.liveBikes} / ${r.capacity}<span class="mini"><i style="width:${Math.min(100, Math.round(r.liveBikes / r.capacity * 100))}%"></i></span>` : "—"}</td>
+            <td class="num">${r.freeDocks !== null ? r.freeDocks : "—"}</td>
+            <td class="num">${r.isOnline ? r.targetBikes : "—"}</td>
+            <td class="num">${r.isOnline ? r.deficit : "—"}</td>
+            <td><span class="badge ${r.priorityClass}" title="${hoverMetrics}">${r.priorityLabel}</span></td>
+            <td class="num"><strong>${r.dropoff > 0 ? `+${r.dropoff}` : "0"}</strong>${dockCapNote}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function generateBriefing() {
+      const btn = document.getElementById("briefBtn");
+      const out = document.getElementById("briefOutput");
+      const badge = document.getElementById("aiBadge");
+
+      btn.disabled = true;
+      badge.textContent = "Explaining...";
+      out.textContent = "Translating deterministic 40-bike allocation manifest and weather telemetry into an operator briefing...";
+
+      const { allocatedTotal, unmetPriorityDeficit, assignedStops, offlineBenchmarkedCount, unbenchmarkedLiveCount, effectiveWet } =
+        state.allocationSummary;
+
+      const top10 = state.mergedRows.slice(0, 10);
+      const assignedLines = top10
+        .filter(r => r.dropoff > 0)
+        .map(r => `- #${r.station_id} ${r.name}: drop_off=+${r.dropoff} bikes (live=${r.liveBikes}/${r.capacity}, free_docks=${r.freeDocks}, target=${r.targetBikes}, deficit=${r.deficit}, priority=${r.priorityLabel}, 2025_stockout=${r.stockoutPct.toFixed(1)}%)`)
+        .join("\n") || "- None (all priority stations currently at or above target)";
+
+      const excludedLines = top10
+        .filter(r => r.dropoff === 0)
+        .map(r => `- #${r.station_id} ${r.name}: drop_off=0 (status=${r.priorityLabel}, live=${r.liveBikes ?? "N/A"}/${r.capacity}, target=${r.targetBikes}, deficit=${r.deficit}, 2025_stockout=${r.stockoutPct.toFixed(1)}%)`)
+        .join("\n") || "- None";
+
+      const prompt = `You are a Dublin Bikes morning fleet operations assistant. Your ONLY job is to explain the pre-computed deterministic dispatch manifest below. DO NOT change any numbers, DO NOT re-allocate bikes, and DO NOT invent stops.
+
+Weather Window: ${state.weather.windowLabel}
+Forecast: ${state.weather.rainMm} mm peak precipitation, ${state.weather.windKmh} km/h wind, ${state.weather.tempC}°C
+Operational Rule Applied: ${effectiveWet ? "WET MORNING (>0.2mm rain — target fill reduced by 10 percentage points from 65% to 55% stand capacity [a 15.4% relative reduction] to prevent dock saturation)" : "DRY MORNING (<=0.2mm rain — standard 65% stand capacity target)"}
+Van Constraint: ${allocatedTotal} / ${VAN_CAPACITY} bikes allocated across ${assignedStops} stops; ${unmetPriorityDeficit} bikes of priority deficit held for Wave 2.
+Population Audit: Station 51 (York St West) excluded; ${offlineBenchmarkedCount} benchmarked station(s) offline today; ${unbenchmarkedLiveCount} new live station(s) without 2025 baseline.
+
+PRE-COMPUTED ASSIGNED STOPS (Van 1):
+${assignedLines}
+
+EXCLUDED / HELD PRIORITY STATIONS:
+${excludedLines}
+
+Write a clear, structured operator briefing (max 190 words) covering:
+1. Weather & Capacity Summary (1-2 sentences explaining the fill rule and how the 40-bike van load was utilized)
+2. Why Assigned Stops Were Prioritized (concise breakdown of the exact allocated stops and drop-offs)
+3. Why Remaining Stations Were Excluded (explain whether held due to the 40-bike van cap, offline status, or already balanced stock)`;
+
+      try {
+        const res = await fetchWithTimeout(`${WORKER_URL}/brief`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt })
+        }, 25000);
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error(data?.error?.message || data?.error || "Empty response from AI relay");
+        out.textContent = text.trim();
+        badge.textContent = "Explanation Ready";
+      } catch (err) {
+        out.textContent = `Unable to generate AI explanation: ${err.message}\n\nNote: Step 1 deterministic dispatch calculations above remain valid and unaffected.`;
+        badge.textContent = "Relay Error";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function approveManifest() {
+      const nowStr = new Date().toLocaleTimeString("en-IE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      state.approvedAt = nowStr;
+      const statusEl = document.getElementById("approvalStatus");
+      const btn = document.getElementById("approveBtn");
+      statusEl.textContent = `Approved by Operations Manager at ${nowStr} (${state.allocationSummary.allocatedTotal}/${VAN_CAPACITY} bikes locked).`;
+      statusEl.className = "approval-status approved";
+      btn.textContent = "Manifest Approved ✓";
+      btn.disabled = true;
+    }
+
+    async function init() {
+      const refreshBtn = document.getElementById("refreshBtn");
+      refreshBtn.disabled = true;
+      await Promise.all([loadBenchmarks(), loadWeather(), loadLiveGbfs()]);
+      computeDispatch();
+      document.getElementById("lastUpdated").textContent =
+        "Last sync: " + new Date().toLocaleTimeString("en-IE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      refreshBtn.disabled = false;
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", init);
+    document.getElementById("briefBtn").addEventListener("click", generateBriefing);
+    document.getElementById("approveBtn").addEventListener("click", approveManifest);
+    document.getElementById("copyBtn").addEventListener("click", copyManifest);
+    document.getElementById("simWetToggle").addEventListener("change", computeDispatch);
+    document.getElementById("viewSelect").addEventListener("change", renderTable);
+    document.getElementById("searchInput").addEventListener("input", renderTable);
+
+    init();
+  </script>
+</body>
+</html>
